@@ -1,0 +1,75 @@
+Contratto Dati Firestore (PWA iOS <> B2B Dashboard)
+Questo documento definisce gli standard di interazione col database Firestore che la PWA Mobile (iOS) dovrà rigorosamente rispettare affinché tutti i moduli della Dashboard B2B (Scuole Guida) continuino a funzionare senza interruzioni.
+
+1. Flusso di Associazione (Codici Invito)
+Quando l'allievo inserisce il codice di invito fornito dalla scuola guida, la PWA deve eseguire una transazione o una serie di query strutturate in questo modo:
+
+A. Validazione del Codice
+Effettuare una query sulla collezione radice invitation_codes:
+
+Condizione: where("code", "==", inserito_dall_utente)
+Condizione aggiuntiva: Il documento deve avere is_active: true.
+Seleziona: Se il documento esiste ed è attivo, estrarre il campo school_id.
+B. Aggiornamento e Consumo del Codice
+Eseguire un updateDoc sul documento del codice d'invito appena trovato per invalidarlo (evitando utilizzi multipli):
+
+javascript
+
+{
+  is_active: false,
+  used_by: currentUser.uid, // opzionale ma consigliato per tracciamento
+  used_at: serverTimestamp() // opzionale
+}
+C. Associazione Utente <> Autoscuola
+Aggiornare il documento dell'allievo loggato nella collezione radice users (users/{currentUser.uid}) inserendo i campi che la Dashboard B2B si aspetta di leggere:
+
+javascript
+
+{
+  school_id: "ID_ESTRATTO_DAL_CODICE", // Obbligatorio
+  associated_at: serverTimestamp(),    // Obbligatorio
+  // La dashboard usa questo campo per mostrare la lista allievi di quella scuola
+}
+WARNING
+
+La PWA non deve creare un nuovo account utente al momento dell'inserimento del codice, ma deve aggiornare il documento utente esistente (l'utente deve già essersi registrato sull'app).
+
+2. Schema Profilo Utente (users)
+Affinché la tabella "Student Roster" e il pannello delle statistiche nella Dashboard B2B funzionino correttamente e senza crash, ogni documento nella collezione users deve rispettare questa struttura JSON al momento della registrazione o del login:
+
+json
+
+{
+  "id": "string",            // ID univoco (Firebase Auth UID)
+  "email": "string",         // Obbligatorio
+  "displayName": "string",   // Fortemente consigliato (Fallback: firstName + lastName)
+  "firstName": "string",     // Opzionale (se displayName non è usato)
+  "lastName": "string",      // Opzionale
+  "school_id": "string",     // Stringa piena o assente/null se non associato
+  "associated_at": "timestamp", // Presente solo se school_id è valorizzato
+  "created_at": "timestamp", // Data di registrazione
+  "last_login": "timestamp", // Ultimo accesso all'app
+  "license": "string"        // Opzionale (es. "B", "A1")
+}
+IMPORTANT
+
+La Dashboard B2B utilizza i campi displayName o email per calcolare l'iniziale dell'avatar (es. "M" per Mario). Assicurati che l'app mobile popoli sempre questi campi.
+
+3. Quiz & Statistiche (users/{uid}/quiz_results)
+Per permettere alla Dashboard B2B di generare i grafici a torta e a linea delle performance, la PWA deve salvare i risultati di ogni test d'esame completato creando un nuovo documento all'interno della sottocollezione quiz_results del relativo utente.
+
+Struttura del documento
+Percorso: users/{uid}/quiz_results/{auto_generated_id}
+
+json
+
+{
+  "date": "timestamp",            // Obbligatorio (Data di svolgimento)
+  "quiz_type": "string",          // Obbligatorio (Es. "Simulazione d'Esame", "Quiz per Argomento")
+  "total_errors": 0,              // Obbligatorio (Numero intero di errori commessi)
+  "passed": true,                 // Obbligatorio (Booleano: true se promosso, false se bocciato)
+  "critical_topics": ["string"]   // Opzionale (Array di argomenti in cui ha sbagliato di più)
+}
+TIP
+
+Ordinamento Dashboard: La dashboard recupera questi documenti usando un orderBy('date', 'desc') e renderizza gli ultimi 10 test nel grafico a linea degli errori. Se passed è uguale a true, la statistica a torta lo conterà come "Promosso". Assicurati di popolare correttamente questi flag!

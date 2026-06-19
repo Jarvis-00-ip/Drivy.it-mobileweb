@@ -1,0 +1,73 @@
+Report di Allineamento UI/UX (Mobile -> PWA Vue 3)
+Documento di specifiche tecniche e di design per il porting dell'App Android Nativa (Drivy) in formato PWA per dispositivi iOS.
+
+1. Design System & Colori
+L'app utilizza un tema Premium Dark UI, ideato per massimizzare il contrasto e dare un vibe giovanile (stile "gaming") all'esperienza di studio.
+
+Palette Scura (Dark Mode - Default)
+Sfondo Primario (App Background): #0A0D13
+Superfici & Card (Surface): #141820
+Superfici Elevate (Popup, Modali, Card Selezionate): #1E2330
+Colori Brand & Accenti
+Brand Color (Verde Neon / Lime): #CCFF00 (Usato per Call to Action primarie, icone selezionate nella navbar, progress bar attive).
+Accento Secondario (Azzurro): #2979FF (Usato per link o switch secondari).
+Colori di Stato (Feedback)
+Successo / Promosso (Correct Green): #00E676
+Errore / Bocciato (Wrong Red): #FF3D00
+Testi
+Testo Primario (Headings & Body Text principale): #F0F2F8
+Testo Secondario (Muted, Sottotitoli, Label): #7A8399
+Note tipografiche per Tailwind: L'app nativa fa largo affidamento su curvature morbide. Sui pulsanti usa rounded-full (raggio estremo), mentre per le Card usa rounded-2xl o rounded-3xl (16.dp e 20.dp). I font consigliati da integrare sono Roboto o Inter.
+
+2. Struttura di Navigazione
+L'app si muove principalmente attraverso una Bottom Navigation Bar che è composta dalle seguenti 5 voci (più una dinamica):
+
+Teoria (MenuBook icon) - Indice degli argomenti del manuale.
+Home (Home icon) - La dashboard principale che raggruppa le statistiche, i quiz per argomento, le News (carosello orizzontale) e i mini-link social.
+Esame (Assignment icon) - L'area per avviare simulazioni da 40 o 20 domande e la modalità "Ripassa Errori".
+Community (Forum icon) - La bacheca stile Reddit per le domande tra gli utenti.
+Calendario (CalendarMonth icon) - [Condizionale] Viene mostrato solo se l'allievo è associato a un'autoscuola. Permette la prenotazione a guide e lezioni.
+Profilo (Person icon) - Dati anagrafici, gestione abbonamento (Paywall), statistiche utente e logout.
+3. Flusso Apprendimento e Quiz
+Struttura della Domanda (QuizScreen)
+Layout: Il quiz si presenta con un design molto pulito. In alto c'è una barra di progresso (es. "Domanda 12/40"). Al centro il testo della domanda in font largo e leggibile. Se c'è un'immagine associata (cartello stradale), compare sotto al testo ben centrata in una Card dal bordo arrotondato.
+Interazione: Sotto l'immagine ci sono i pulsanti delle opzioni di risposta (generalmente layout verticale, bottoni molto larghi).
+Auto-Advance: Non appena l'utente clicca una risposta, la UI "si accende" temporaneamente (verde se giusta, rossa se sbagliata) e, se attivata l'impostazione "auto-advance", passa automaticamente alla slide successiva dopo 1 secondo di delay.
+Schermata Risultati (QuizResultScreen)
+A fine quiz, l'utente atterra su una schermata riepilogativa.
+Hero Element: Una Circular Progress Bar gigante al centro. Se gli errori sono entro il limite (es. <= 4 su 40), la barra è Correct Green e mostra la scritta "PROMOSSO". Se gli errori sono troppi, la barra è Wrong Red e mostra "BOCCIATO".
+Ripasso Errori: Sotto la barra circolare compare la lista collapsible (ad accordeon) degli errori commessi. Ogni voce mostra:
+Testo della domanda sbagliata.
+Risposta fornita (evidenziata in rosso).
+Risposta corretta (evidenziata in verde).
+4. Gamification & Community
+Sistema di Rank (Livello Esperienza)
+Il grado dell'utente ("Rank") si calcola dal numero totale di quiz svolti (non solo superati). Viene declinato dinamicamente in maschile, femminile o neutro in base all'impostazione di genere scelta dal profilo:
+
+0 Quiz: Novellino / Novellina / Novellinə
+1-5 Quiz: Principiante
+6-20 Quiz: Allievo Volenteroso / Allieva / Allievə
+21-50 Quiz: Esperto della Teoria / Esperta / Espertə
+51+ Quiz: Maestro del Codice / Maestra / Maestrə
+Titoli ironici basati sugli errori ("Funny Title")
+Oltre al grado, nel profilo compare una targhetta ironica (Nametag) calcolata pescando la categoria di argomenti (subtopic) in cui l'utente fa più errori storicamente:
+
+Segnali di precedenza → "L'acerrimo nemico degli STOP"
+Limiti di velocità → "Pilota da F1"
+Sosta e fermata → "Parcheggiatore abusivo" / "Parcheggiatrice abusiva"
+Dispositivi di illuminazione → "Lucciola nel buio"
+Distanza di sicurezza → "Quello che frena all'ultimo"
+Segnali di divieto → "Ribelle dei divieti"
+Pannelli integrativi → "Allergico ai segnali piccoli"
+Default (nessun picco evidente) → "Re degli errori sparsi" / "Regina"
+Sezione Community
+Il tab Community è strutturato come un clone minimale di Reddit:
+
+Feed: Elenco verticale di Card. Ogni card rappresenta un Post.
+Header della Card: L'avatar dell'autore (in miniatura rounded-full), il suo Nome e il suo Rank o Nametag.
+Corpo: Titolo (Bold) e Sottotitolo (preview del testo).
+Interazioni (Footer della Card):
+Pulsante Upvote (Like) con contatore.
+Pulsante Risposte (Commenti) con icona e contatore.
+Cliccando la card, ci si sposta in una DetailView dove il thread viene espanso e sotto compare la lista verticale dei commenti nidificati.
+Fine Report. Configura il tuo stack Vue/Tailwind seguendo pedissequamente queste logiche.
