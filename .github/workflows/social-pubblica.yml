@@ -1,0 +1,72 @@
+name: Social - pubblica i post
+
+# Ogni 30 minuti controlla se ci sono post arrivati all'orario e li pubblica.
+# Gira solo su main: un post esce solo dopo il merge della sua PR (= approvazione di Pietro).
+# Lo stato (cosa è già uscito) sta nel branch social-stato, così main non viene mai toccato.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      prova:
+        description: "Solo prova, non pubblica nulla"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: social-pubblica
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stato dei post già pubblicati
+        run: |
+          git fetch origin social-stato || true
+          if git rev-parse --verify origin/social-stato >/dev/null 2>&1; then
+            git worktree add stato origin/social-stato
+          else
+            git worktree add --detach stato
+            (cd stato && git checkout --orphan social-stato && git rm -rf . -q)
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests pyyaml
+
+      - name: Pubblica
+        working-directory: social
+        env:
+          META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+        run: |
+          set -o pipefail
+          python strumenti/pubblica.py --stato ../stato/stato.json \
+            ${{ inputs.prova && '--prova' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Salva lo stato
+        if: always()
+        working-directory: stato
+        run: |
+          [ -f stato.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stato.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: stato pubblicazioni social"
+          git push origin HEAD:social-stato
