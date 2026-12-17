@@ -183,14 +183,14 @@ def main():
     scelta = (config.get("voce") or {}).get("voce_id")
     righe = []
     for mp3 in sorted(camp.glob("*.mp3")) if camp.exists() else []:
-        (args.uscita / "_campioni").mkdir(exist_ok=True)
-        shutil.copy2(mp3, args.uscita / "_campioni" / mp3.name)
+        (args.uscita / "voci").mkdir(exist_ok=True)
+        shutil.copy2(mp3, args.uscita / "voci" / mp3.name)
         info = mp3.with_suffix(".txt")
         nome, vid = (info.read_text(encoding="utf-8").split("\n")[:2] if info.exists()
                      else (mp3.stem, ""))
         attuale = ' <span class="scelta">in uso</span>' if vid and vid == scelta else ""
         righe.append(f'<li><b>{e(nome)}</b>{attuale}<audio controls preload="none" '
-                     f'src="_campioni/{e(mp3.name)}"></audio></li>')
+                     f'src="voci/{e(mp3.name)}"></audio></li>')
     if righe:
         voci_html = ('<section id="voci"><h2>Voci da ascoltare</h2><p class="meta">Stessa frase, '
                      'voci diverse. Dimmi quale preferisci e rifaccio i video.</p>'
