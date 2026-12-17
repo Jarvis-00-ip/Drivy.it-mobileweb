@@ -43,6 +43,30 @@ def elenca_voci():
         print(f"| {v['name']} | `{v['voice_id']}` | {lingua} | {descr} |")
 
 
+FRASE_CAMPIONE = ("Vero o falso? Le strade extraurbane principali possono essere ad un'unica "
+                  "carreggiata. La risposta è: falso! Salva il post e ripassalo prima dell'esame.")
+
+
+def campioni(cfg: dict, quanti: int = 8):
+    """Legge la stessa frase con più voci, per sceglierla a orecchio: media/_campioni/<nome>.mp3"""
+    r = requests.get(f"{API}/voices", headers=intestazioni(), timeout=60)
+    r.raise_for_status()
+    voci = r.json()["voices"]
+
+    def italiana(v):
+        et = v.get("labels") or {}
+        return "it" in (et.get("language") or "").lower() or "ital" in (et.get("accent") or "").lower()
+
+    voci = sorted(voci, key=lambda v: (not italiana(v), v["name"]))[:quanti]
+    cartella = Path(__file__).resolve().parent.parent / "media" / "_campioni"
+    cartella.mkdir(parents=True, exist_ok=True)
+    for v in voci:
+        nome = "".join(c if c.isalnum() else "-" for c in v["name"].lower()).strip("-")
+        prova = dict(cfg, voce_id=v["voice_id"])
+        parla(FRASE_CAMPIONE, cartella / f"{nome}.mp3", prova)
+        print(f"- campione `{nome}.mp3`: {v['name']} (`{v['voice_id']}`)")
+
+
 def parla(testo: str, uscita: Path, cfg: dict):
     """Crea l'mp3 se manca o se il testo o la voce sono cambiati."""
     impronta = hashlib.sha1(json.dumps([testo, cfg], sort_keys=True).encode()).hexdigest()[:12]
@@ -81,6 +105,8 @@ def main():
         if not cfg.get("voce_id"):
             print("In config.json manca voce.voce_id: scegline una da questo elenco.\n")
         elenca_voci()
+        print()
+        campioni(cfg)
         return 0
 
     for post in tutti_i_post():
