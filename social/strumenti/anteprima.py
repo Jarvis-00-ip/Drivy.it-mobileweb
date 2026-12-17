@@ -180,9 +180,9 @@ def main():
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body>
 <div class="testa"><div><h1>Post da approvare: {len(sezioni)}</h1>
-<p>Ogni post come apparirà sui social. Se va bene, unisci la PR dei post; se no, commenta la PR o scrivi nel thread cosa cambiare. I numeri di like non ci sono: escono solo quelli veri.</p></div></div>
+<p>Ogni post come apparirà sui social. Se va bene, unisci la PR dei post; se no, commenta la PR o scrivi nel thread cosa cambiare. Tocca un video per sentire la voce. I numeri di like non ci sono: escono solo quelli veri.</p></div></div>
 <nav>{''.join(indice)}</nav><main>{''.join(sezioni)}</main>
-<script>{{for(const g of document.querySelectorAll('.giro')){{const p=g.parentElement.parentElement.querySelectorAll('.punti i');g.addEventListener('scroll',()=>{{const i=Math.round(g.scrollLeft/g.clientWidth);p.forEach((x,j)=>x.style.background=j===i?'#0095f6':'#bbb')}})}}}}</script>
+<script>{{for(const v of document.querySelectorAll('video'))v.addEventListener('click',()=>{{v.muted=!v.muted;v.play()}});for(const g of document.querySelectorAll('.giro')){{const p=g.parentElement.parentElement.querySelectorAll('.punti i');g.addEventListener('scroll',()=>{{const i=Math.round(g.scrollLeft/g.clientWidth);p.forEach((x,j)=>x.style.background=j===i?'#0095f6':'#bbb')}})}}}}</script>
 </body></html>"""
     (args.uscita / "index.html").write_text(pagina, encoding="utf-8")
     print(f"ok: {len(sezioni)} post in {args.uscita / 'index.html'}")
