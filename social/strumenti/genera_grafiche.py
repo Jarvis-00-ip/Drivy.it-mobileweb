@@ -11,7 +11,6 @@ Per ogni post crea in media/<id>/:
 import argparse
 import json
 import subprocess
-import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -103,16 +102,24 @@ def carica_figura(app: Path, codice: str):
     return Image.open(percorso).convert("RGBA") if percorso.exists() else None
 
 
-def crea_reel(slide1: Path, slide2: Path, uscita: Path):
-    comando = [
-        "ffmpeg", "-y", "-loglevel", "error",
-        "-loop", "1", "-t", "6", "-i", str(slide1),
-        "-loop", "1", "-t", "4", "-i", str(slide2),
-        "-f", "lavfi", "-t", "10", "-i", "anullsrc=r=44100:cl=stereo",
-        "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p,fps=30[v]",
-        "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-preset", "medium",
-        "-crf", "20", "-c:a", "aac", "-shortest", "-movflags", "+faststart", str(uscita),
-    ]
+def crea_reel(slide1: Path, slide2: Path, uscita: Path, durate=(6.0, 4.0), voci=None):
+    """Video verticale: domanda poi risposta. Con voci=(mp3_domanda, mp3_risposta) ogni voce
+    parte all'inizio della sua slide; senza, traccia audio muta."""
+    d1, d2 = durate
+    ingressi = ["-loop", "1", "-t", f"{d1}", "-i", str(slide1),
+                "-loop", "1", "-t", f"{d2}", "-i", str(slide2)]
+    filtro = "[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p,fps=30[v];"
+    if voci:
+        ingressi += ["-i", str(voci[0]), "-i", str(voci[1])]
+        filtro += (f"[2:a]aresample=44100,apad,atrim=0:{d1}[a1];"
+                   f"[3:a]aresample=44100,apad,atrim=0:{d2}[a2];[a1][a2]concat=n=2:v=0:a=1[a]")
+    else:
+        ingressi += ["-f", "lavfi", "-t", f"{d1 + d2}", "-i", "anullsrc=r=44100:cl=stereo"]
+        filtro += "[2:a]anull[a]"
+    comando = ["ffmpeg", "-y", "-loglevel", "error", *ingressi, "-filter_complex", filtro,
+               "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+               "-c:a", "aac", "-b:a", "128k", "-t", f"{d1 + d2}", "-movflags", "+faststart",
+               str(uscita)]
     subprocess.run(comando, check=True, timeout=180)
 
 
@@ -142,11 +149,17 @@ def main():
         slide_risposta(q["answer"], spiegazione, 1080, 1350, config).save(
             cartella / "2-risposta.jpg", quality=92)
 
-        with tempfile.TemporaryDirectory() as tmp:
-            a, b = Path(tmp) / "a.png", Path(tmp) / "b.png"
-            slide_domanda(q["question"], figura and figura.copy(), 1080, 1920, config).save(a)
-            slide_risposta(q["answer"], spiegazione, 1080, 1920, config).save(b)
-            crea_reel(a, b, cartella / "reel.mp4")
+        # Slide verticali e testi parlati: servono a strumenti/voce.py per rifare il video con la voce
+        sorgenti = cartella / "sorgenti"
+        sorgenti.mkdir(exist_ok=True)
+        a, b = sorgenti / "verticale-1.png", sorgenti / "verticale-2.png"
+        slide_domanda(q["question"], figura and figura.copy(), 1080, 1920, config).save(a, optimize=True)
+        slide_risposta(q["answer"], spiegazione, 1080, 1920, config).save(b, optimize=True)
+        (sorgenti / "parlato.json").write_text(json.dumps({
+            "domanda": f"Vero o falso? {q['question']}.",
+            "risposta": f"La risposta è: {'vero' if q['answer'] else 'falso'}! {spiegazione}",
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        crea_reel(a, b, cartella / "reel.mp4")
         print(f"ok {post.id} ({post.quiz})")
 
 

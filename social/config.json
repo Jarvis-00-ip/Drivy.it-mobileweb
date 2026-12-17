@@ -17,5 +17,11 @@
     "#patenteB",
     "#scuolaguida",
     "#esamepatente"
-  ]
+  ],
+  "voce": {
+    "voce_id": null,
+    "modello": "eleven_multilingual_v2",
+    "stabilita": 0.45,
+    "somiglianza": 0.8
+  }
 }

@@ -46,6 +46,15 @@ python3 strumenti/anteprima.py --uscita /tmp/anteprima
 python3 strumenti/pubblica.py --stato /tmp/stato.json --prova --adesso 2027-01-05T13:05
 ```
 
+## Voce (ElevenLabs)
+
+I post con `voce: true` hanno il video letto da una voce IA. La Action `Social - voci` gira su ogni PR
+che tocca `social/`, crea le voci con la chiave `ELEVENLABS_API_KEY` (segreto della repo), rifà i
+`reel.mp4` e li rimette nel branch. La voce si sceglie in `config.json` → `voce.voce_id`: se manca,
+la Action scrive l'elenco delle voci dell'account nel riepilogo della run. Quando la voce c'è,
+la didascalia aggiunge "Voce generata con IA.". Per clonare una voce vera serve il consenso scritto
+di chi la presta.
+
 ## Regole
 
 - Le chiavi (`META_PAGE_ID`, `META_PAGE_TOKEN`, `IG_USER_ID`, `TIKTOK_CLIENT_KEY`,

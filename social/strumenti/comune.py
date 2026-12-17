@@ -29,6 +29,7 @@ class Post:
     quiz: str | None = None
     media: list = field(default_factory=list)
     nota: str | None = None
+    voce: bool = False
 
     def orario(self, config: dict) -> datetime | None:
         """Data e ora di uscita. "G3 13:00" = terzo giorno della campagna alle 13."""
@@ -59,6 +60,8 @@ class Post:
         for chiave in ("nome", "handle", "link_bio"):
             valore = config.get(chiave) or ""
             testo = testo.replace("{" + chiave + "}", valore)
+        if self.voce and (self.cartella_media() / "sorgenti" / "voce-1.mp3").exists():
+            testo = testo.rstrip() + "\n\nVoce generata con IA."
         hashtag = " ".join(config.get("hashtag_base", []))
         return f"{testo.strip()}\n\n{hashtag}".strip()
 
