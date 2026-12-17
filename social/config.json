@@ -1,0 +1,37 @@
+{
+  "nome": null,
+  "handle": null,
+  "link_bio": null,
+  "inizio_campagna": null,
+  "fuso_orario": "Europe/Rome",
+  "colori": {
+    "lime": "#C6F432",
+    "antracite": "#16181C",
+    "bianco": "#F5F7FA",
+    "rosso": "#FF5A5F"
+  },
+  "chiusura": "Iscriviti alla lista d'attesa: link in bio.",
+  "hashtag_base": [
+    "#patente",
+    "#quizpatente",
+    "#patenteB",
+    "#scuolaguida",
+    "#esamepatente"
+  ],
+  "voce": {
+    "voce_id": "covxL85MSd0uUrktE45z",
+    "modello": "eleven_multilingual_v2",
+    "stabilita": 0.45,
+    "somiglianza": 0.8,
+    "campioni": [
+      "Adriatico",
+      "Alice",
+      "Bella",
+      "Charlie",
+      "Jessica",
+      "Liam",
+      "Sarah",
+      "Will"
+    ]
+  }
+}
