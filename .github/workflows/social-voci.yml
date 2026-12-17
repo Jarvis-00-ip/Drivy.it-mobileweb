@@ -1,0 +1,53 @@
+name: Social - voci
+
+# Crea le voci (ElevenLabs) dei video dei post con `voce: true` e le rimette nel branch della PR.
+# La chiave sta nel segreto ELEVENLABS_API_KEY. Senza chiave non fa nulla; senza voce_id in
+# config.json scrive l'elenco delle voci nel riepilogo della run.
+
+on:
+  pull_request:
+    paths:
+      - "social/**"
+      - ".github/workflows/social-voci.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: social-voci-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  voci:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          pip install pillow pyyaml requests
+
+      - name: Crea le voci
+        working-directory: social
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          set -o pipefail
+          python strumenti/voce.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Rimetti i video nel branch
+        run: |
+          git add social/media
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: voci dei video social"
+          git push origin HEAD:${{ github.head_ref }}
