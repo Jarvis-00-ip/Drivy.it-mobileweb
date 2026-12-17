@@ -132,6 +132,10 @@ h2{font-size:24px;margin:0 0 4px;line-height:1.2}
 .manca{display:grid;place-content:center;gap:6px;text-align:center;padding:20px;background:repeating-linear-gradient(45deg,#f2f2f2 0 12px,#e8e8e8 12px 24px);color:#333;width:100%}
 .tt .manca{height:100%}
 .manca b{font-size:18px}
+.voci{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.voci li{background:var(--card);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.voci audio{width:100%}
+.scelta{background:var(--lime);color:#16181C;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:700;margin-left:6px}
 @media (prefers-reduced-motion:reduce){video{display:none}}
 """
 
@@ -173,6 +177,26 @@ def main():
                        f'<div class="fila">{reti}</div></section>')
         indice.append(f'<a href="#{e(post.id)}">G{e(giorno)} · {e(titolo[:28])}</a>')
 
+    # Voci da ascoltare (media/_campioni, create da strumenti/voce.py)
+    voci_html = ""
+    camp = Path(__file__).resolve().parent.parent / "media" / "_campioni"
+    scelta = (config.get("voce") or {}).get("voce_id")
+    righe = []
+    for mp3 in sorted(camp.glob("*.mp3")) if camp.exists() else []:
+        (args.uscita / "_campioni").mkdir(exist_ok=True)
+        shutil.copy2(mp3, args.uscita / "_campioni" / mp3.name)
+        info = mp3.with_suffix(".txt")
+        nome, vid = (info.read_text(encoding="utf-8").split("\n")[:2] if info.exists()
+                     else (mp3.stem, ""))
+        attuale = ' <span class="scelta">in uso</span>' if vid and vid == scelta else ""
+        righe.append(f'<li><b>{e(nome)}</b>{attuale}<audio controls preload="none" '
+                     f'src="_campioni/{e(mp3.name)}"></audio></li>')
+    if righe:
+        voci_html = ('<section id="voci"><h2>Voci da ascoltare</h2><p class="meta">Stessa frase, '
+                     'voci diverse. Dimmi quale preferisci e rifaccio i video.</p>'
+                     f'<ul class="voci">{"".join(righe)}</ul></section>')
+        indice.insert(0, '<a href="#voci">Voci</a>')
+
     pagina = f"""<!DOCTYPE html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anteprima post social</title>
@@ -181,7 +205,7 @@ def main():
 <style>{CSS}</style></head><body>
 <div class="testa"><div><h1>Post da approvare: {len(sezioni)}</h1>
 <p>Ogni post come apparirà sui social. Se va bene, unisci la PR dei post; se no, commenta la PR o scrivi nel thread cosa cambiare. Tocca un video per sentire la voce. I numeri di like non ci sono: escono solo quelli veri.</p></div></div>
-<nav>{''.join(indice)}</nav><main>{''.join(sezioni)}</main>
+<nav>{''.join(indice)}</nav><main>{voci_html}{''.join(sezioni)}</main>
 <script>{{for(const v of document.querySelectorAll('video'))v.addEventListener('click',()=>{{v.muted=!v.muted;v.play()}});for(const g of document.querySelectorAll('.giro')){{const p=g.parentElement.parentElement.querySelectorAll('.punti i');g.addEventListener('scroll',()=>{{const i=Math.round(g.scrollLeft/g.clientWidth);p.forEach((x,j)=>x.style.background=j===i?'#0095f6':'#bbb')}})}}}}</script>
 </body></html>"""
     (args.uscita / "index.html").write_text(pagina, encoding="utf-8")

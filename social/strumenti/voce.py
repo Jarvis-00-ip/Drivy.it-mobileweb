@@ -47,24 +47,25 @@ FRASE_CAMPIONE = ("Vero o falso? Le strade extraurbane principali possono essere
                   "carreggiata. La risposta è: falso! Salva il post e ripassalo prima dell'esame.")
 
 
-def campioni(cfg: dict, quanti: int = 8):
-    """Legge la stessa frase con più voci, per sceglierla a orecchio: media/_campioni/<nome>.mp3"""
+def campioni(cfg: dict):
+    """Legge la stessa frase con le voci elencate in config.json (voce.campioni, per nome),
+    per sceglierla a orecchio: media/_campioni/<nome>.mp3. Senza elenco usa le prime 8."""
     r = requests.get(f"{API}/voices", headers=intestazioni(), timeout=60)
     r.raise_for_status()
     voci = r.json()["voices"]
-
-    def italiana(v):
-        et = v.get("labels") or {}
-        return "it" in (et.get("language") or "").lower() or "ital" in (et.get("accent") or "").lower()
-
-    voci = sorted(voci, key=lambda v: (not italiana(v), v["name"]))[:quanti]
+    voluti = [n.lower() for n in cfg.get("campioni") or []]
+    if voluti:
+        voci = [v for v in voci if v["name"].split(" - ")[0].lower() in voluti]
+    else:
+        voci = voci[:8]
     cartella = Path(__file__).resolve().parent.parent / "media" / "_campioni"
     cartella.mkdir(parents=True, exist_ok=True)
     for v in voci:
-        nome = "".join(c if c.isalnum() else "-" for c in v["name"].lower()).strip("-")
-        prova = dict(cfg, voce_id=v["voice_id"])
-        parla(FRASE_CAMPIONE, cartella / f"{nome}.mp3", prova)
-        print(f"- campione `{nome}.mp3`: {v['name']} (`{v['voice_id']}`)")
+        nome = v["name"].split(" - ")[0].lower()
+        prova = {k: x for k, x in cfg.items() if k != "campioni"} | {"voce_id": v["voice_id"]}
+        nuovo = parla(FRASE_CAMPIONE, cartella / f"{nome}.mp3", prova)
+        (cartella / f"{nome}.txt").write_text(f"{v['name']}\n{v['voice_id']}\n", encoding="utf-8")
+        print(f"- campione `{nome}.mp3`: {v['name']}{' (nuovo)' if nuovo else ''}")
 
 
 def parla(testo: str, uscita: Path, cfg: dict):
@@ -105,9 +106,8 @@ def main():
         if not cfg.get("voce_id"):
             print("In config.json manca voce.voce_id: scegline una da questo elenco.\n")
         elenca_voci()
-        print()
-        campioni(cfg)
         return 0
+    campioni(cfg)
 
     for post in tutti_i_post():
         if not post.voce:
@@ -119,7 +119,8 @@ def main():
             continue
         testi = json.loads(parlato.read_text(encoding="utf-8"))
         v1, v2 = sorgenti / "voce-1.mp3", sorgenti / "voce-2.mp3"
-        nuove = parla(testi["domanda"], v1, cfg) | parla(testi["risposta"], v2, cfg)
+        voce_cfg = {k: x for k, x in cfg.items() if k != "campioni"}
+        nuove = parla(testi["domanda"], v1, voce_cfg) | parla(testi["risposta"], v2, voce_cfg)
         reel = post.cartella_media() / "reel.mp4"
         if not nuove and reel.with_suffix(".con-voce").exists():
             print(f"uguale {post.id}")

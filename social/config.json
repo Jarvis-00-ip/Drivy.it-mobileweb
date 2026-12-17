@@ -19,9 +19,19 @@
     "#esamepatente"
   ],
   "voce": {
-    "voce_id": null,
+    "voce_id": "covxL85MSd0uUrktE45z",
     "modello": "eleven_multilingual_v2",
     "stabilita": 0.45,
-    "somiglianza": 0.8
+    "somiglianza": 0.8,
+    "campioni": [
+      "Adriatico",
+      "Alice",
+      "Bella",
+      "Charlie",
+      "Jessica",
+      "Liam",
+      "Sarah",
+      "Will"
+    ]
   }
 }
